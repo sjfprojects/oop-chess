@@ -38,3 +38,13 @@
     background-color: black;
     opacity: 50%;
 }
+
+.capture-circle {
+    border-radius: 50%;
+    width: 8vw;
+    height: 8vw;
+    box-sizing: border-box;
+    border: 1vw solid black;
+    position: absolute;
+    opacity: 50%;
+}
