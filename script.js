@@ -599,6 +599,8 @@ class Board {
     }
 
     handleSquareClick(square) {
+        if (this.game.currentTurn != this.player) return;
+
         if (this.selectedPiece != null) {
             const move = this.validMoves.find((move) => move.to === square);
 
@@ -682,7 +684,7 @@ function setPlayerColour(colour) {
 class Game {
     constructor() {
         this.player = playerColour;
-        //this.turn = "w";
+        this.currentTurn = "w";
 
         this.board = new Board(this.player, this);
         this.board.setup();
@@ -695,6 +697,8 @@ class Game {
 
         this.board.deselectPiece();
         this.board.render();
+
+        this.currentTurn = this.currentTurn == "w" ? "b" : "w";
     }
 }
 
