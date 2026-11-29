@@ -517,28 +517,36 @@ function createSquares() {
 }
 
 class Board {
-    constructor() {
+    constructor(player, game) {
+        this.player = player;
+        this.game = game;
+
         this.container = document.getElementById("board-container");
         this.board = createSquares();
 
         this.selectedPiece = null;
-        //this.selectedSquare = null;
+        this.validMoves = [];
     }
 
     setup() {
         for (let i = 0; i < 8; i++) {
             for (let j = 0; j < 8; j++) {
                 let currentSquare =
-                    this.board[playerColour == "w" ? i : 7 - i][
-                        playerColour == "w" ? j : 7 - j
+                    this.board[this.player == "w" ? i : 7 - i][
+                        this.player == "w" ? j : 7 - j
                     ];
 
                 const square = currentSquare.element;
 
-                if (currentSquare.isLight) {
-                    square.classList = "square light-square";
-                } else square.classList = "square dark-square";
+                square.classList.add(
+                    "square",
+                    currentSquare.isLight ? "light-square" : "dark-square",
+                );
                 this.container.append(square);
+
+                square.addEventListener("click", () => {
+                    this.handleSquareClick(currentSquare);
+                });
             }
         }
 
@@ -550,7 +558,7 @@ class Board {
         this.board[4][2].piece = new Bishop("w");
         this.board[3][2].piece = new Bishop("b");
 
-        //starting pieces
+        //starting position
         {
             this.board[0][0].piece = new Rook("b");
             //this.board[0][1].piece = new Knight("b");
@@ -590,60 +598,76 @@ class Board {
         }
     }
 
+    handleSquareClick(square) {
+        if (this.selectedPiece != null) {
+            const move = this.validMoves.find((move) => move.to === square);
+
+            if (move != null) {
+                this.game.makeMove(move);
+                return;
+            }
+        }
+
+        if (square.piece?.colour == this.player) {
+            this.selectPiece(square);
+        } else {
+            this.deselectPiece();
+        }
+    }
+
+    selectPiece(square) {
+        this.deselectPiece();
+
+        this.selectedPiece = square.piece;
+
+        this.validMoves = this.selectedPiece.getValidMoves(
+            this.board,
+            square.row,
+            square.col,
+        );
+
+        square.element.classList.add("selected-square");
+        for (const move of this.validMoves) {
+            const circle = document.createElement("div");
+
+            circle.classList.add(move.isCapture ? "capture-circle" : "circle");
+
+            move.to.element.append(circle);
+        }
+    }
+
+    deselectPiece() {
+        if (this.selectedPiece != null) {
+            this.selectedPiece.element.parentNode.classList.remove(
+                "selected-square",
+            );
+        }
+
+        this.selectedPiece = null;
+        this.validMoves = [];
+
+        document
+            .querySelectorAll(".circle, .capture-circle")
+            .forEach((c) => c.remove());
+    }
+
     render() {
         for (let i = 0; i < 8; i++) {
             for (let j = 0; j < 8; j++) {
                 let currentSquare =
-                    this.board[playerColour == "w" ? i : 7 - i][
-                        playerColour == "w" ? j : 7 - j
+                    this.board[this.player == "w" ? i : 7 - i][
+                        this.player == "w" ? j : 7 - j
                     ];
                 const square = currentSquare.element;
 
-                const icon = document.createElement("img");
-                icon.classList = "pieces";
-                if (currentSquare.element.childElementCount != 0) continue;
+                square.querySelector(".pieces")?.remove();
                 if (currentSquare.piece != null) {
+                    const icon = document.createElement("img");
+                    icon.classList = "pieces";
                     icon.src = `./pieces/${currentSquare.piece.colour}${currentSquare.piece.type}.svg`;
+
                     square.append(icon);
                     currentSquare.piece.element = icon;
-                }
-
-                if (currentSquare.piece?.colour == playerColour) {
-                    square.addEventListener("click", () => {
-                        if (
-                            this.selectedPiece != currentSquare.piece &&
-                            this.selectedPiece != null
-                        ) {
-                            this.selectedPiece.isSelected = false;
-                            this.selectedPiece.element.parentNode.classList.remove(
-                                "selected-square",
-                            );
-                        }
-                        this.selectedPiece = currentSquare.piece;
-                        currentSquare.piece.isSelected = true;
-                        square.classList.add("selected-square");
-
-                        const validMoves = this.selectedPiece.getValidMoves(
-                            this.board,
-                            currentSquare.row,
-                            currentSquare.col,
-                        );
-                        document
-                            .querySelectorAll(".circle, .capture-circle")
-                            .forEach((c) => c.remove());
-                        for (i = 0; i < validMoves.length; i++) {
-                            const circle = document.createElement("div");
-                            if (
-                                validMoves[i].to.piece != null &&
-                                validMoves[i].isCapture
-                            ) {
-                                circle.classList.add("capture-circle");
-                            } else {
-                                circle.classList.add("circle");
-                            }
-                            validMoves[i].to.element.append(circle);
-                        }
-                    });
                 }
             }
         }
@@ -660,9 +684,17 @@ class Game {
         this.player = playerColour;
         //this.turn = "w";
 
-        const board = new Board(this.player);
-        board.setup();
-        board.render();
+        this.board = new Board(this.player, this);
+        this.board.setup();
+        this.board.render();
+    }
+
+    makeMove(move) {
+        move.to.piece = move.from.piece;
+        move.from.piece = null;
+
+        this.board.deselectPiece();
+        this.board.render();
     }
 }
 
