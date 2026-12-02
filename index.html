@@ -12,10 +12,18 @@
 
     <body>
         <h1>Chess</h1>
+
         <button id="white-button" onclick="setPlayerColour('w')">White</button>
         <button id="random-button" onclick="setPlayerColour(Math.random() < 0.5 ? 'w' : 'b')">Random</button>
         <button id="black-button" onclick="setPlayerColour('b')">Black</button>
         <button id="start-button" onclick="start()" disabled>Start</button>
+
+        <h3 id="top-player-colour"></h3>
+        <div id="top-captures-container" class="captures-container"></div>
+
         <div id="board-container"></div>
+
+        <h3 id="bottom-player-colour"></h3>
+        <div id="bottom-captures-container" class="captures-container"></div>
     </body>
 </html>

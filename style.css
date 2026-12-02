@@ -30,9 +30,15 @@ body {
     box-shadow: inset 0 0 0 100vw rgba(255, 255, 0, 0.75);
 }
 
+.square.last-move {
+    box-shadow: inset 0 0 0 100vw rgba(255, 255, 0, 0.75);
+}
+
 .pieces {
-    width: 8vw;
-    height: 8vw;
+    width: 7.5vw;
+    height: 7.5vw;
+    user-select: none;
+    pointer-events: none;
 }
 
 .circle {
@@ -51,4 +57,21 @@ body {
     border: 1vw solid black;
     position: absolute;
     opacity: 50%;
+}
+
+.captures-container {
+    width: 64vw;
+    height: 4vw;
+    background-color: lightblue;
+    border: 2px solid black;
+    padding: 1vw;
+    display: flex;
+    align-items: center;
+}
+
+.captured-piece {
+    width: 3vw;
+    height: 3vw;
+    user-select: none;
+    pointer-events: none;
 }
