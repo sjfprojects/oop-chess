@@ -11,6 +11,7 @@ body {
 }
 
 .square {
+    position: relative;
     width: 8vw;
     height: 8vw;
     display: flex;
@@ -35,6 +36,8 @@ body {
 }
 
 .pieces {
+    position: relative;
+    z-index: 1;
     width: 7.5vw;
     height: 7.5vw;
     user-select: none;
@@ -74,4 +77,33 @@ body {
     height: 3vw;
     user-select: none;
     pointer-events: none;
+}
+
+.in-check {
+    position: absolute;
+    z-index: 0;
+    width: 8vw;
+    height: 8vw;
+    background-image: radial-gradient(
+        circle,
+        rgba(255, 0, 0, 1) 50%,
+        rgba(255, 0, 0, 0.5) 75%,
+        rgba(255, 0, 0, 0) 100%
+    );
+}
+
+.selected-square .in-check {
+    display: none;
+}
+
+.square.is-attacked-by-w {
+    box-sizing: border-box;
+    border-top: 1vw solid white;
+    border-left: 1vw solid white;
+}
+
+.square.is-attacked-by-b {
+    box-sizing: border-box;
+    border-bottom: 1vw solid black;
+    border-right: 1vw solid black;
 }

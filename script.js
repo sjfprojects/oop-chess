@@ -11,7 +11,7 @@ all game outcomes:
 
 /*
 click on piece
- -> valid moves higlighted (isSelected)
+ -> possible moves higlighted (isSelected)
  -> click on square
  -> move piece, update piece/board
  -> previous move still highlighted
@@ -28,10 +28,11 @@ class Piece {
 }
 
 class Move {
-    constructor(from, to, isCapture = false) {
+    constructor(from, to, isCapture = false, isCheck = false) {
         this.from = from;
         this.to = to;
         this.isCapture = isCapture;
+        this.isCheck = isCheck;
     }
 }
 
@@ -39,8 +40,8 @@ class Rook extends Piece {
     type = "r";
     value = 5;
 
-    getValidMoves(board, row, col) {
-        let validMoves = [];
+    getPossibleMoves(board, row, col) {
+        let possibleMoves = [];
 
         const offsets = [
             [
@@ -96,22 +97,104 @@ class Rook extends Piece {
 
                 const destination = board[destinationRow][destinationCol];
 
-                if (destination.piece != null) {
-                    if (destination.piece.colour == this.colour) {
+                if (destination.piece !== null) {
+                    if (destination.piece.colour === this.colour) {
                         break;
                     } else {
-                        validMoves.push(
+                        possibleMoves.push(
                             new Move(board[row][col], destination, true),
                         );
                         break;
                     }
                 }
 
-                validMoves.push(new Move(board[row][col], destination, false));
+                possibleMoves.push(
+                    new Move(board[row][col], destination, false),
+                );
             }
         });
 
-        return validMoves;
+        return possibleMoves;
+    }
+
+    getAttackedSquares(board, row, col) {
+        let attackedSquares = [];
+
+        const offsets = [
+            [
+                [-1, 0],
+                [-2, 0],
+                [-3, 0],
+                [-4, 0],
+                [-5, 0],
+                [-6, 0],
+                [-7, 0],
+            ],
+            [
+                [0, 1],
+                [0, 2],
+                [0, 3],
+                [0, 4],
+                [0, 5],
+                [0, 6],
+                [0, 7],
+            ],
+            [
+                [0, -1],
+                [0, -2],
+                [0, -3],
+                [0, -4],
+                [0, -5],
+                [0, -6],
+                [0, -7],
+            ],
+            [
+                [1, 0],
+                [2, 0],
+                [3, 0],
+                [4, 0],
+                [5, 0],
+                [6, 0],
+                [7, 0],
+            ],
+        ];
+
+        offsets.forEach((direction) => {
+            for (const [rowOffset, colOffset] of direction) {
+                const destinationRow = row + rowOffset;
+                const destinationCol = col + colOffset;
+
+                if (
+                    destinationRow < 0 ||
+                    destinationRow > 7 ||
+                    destinationCol < 0 ||
+                    destinationCol > 7
+                )
+                    continue;
+
+                const destination = board[destinationRow][destinationCol];
+
+                if (destination.piece !== null) {
+                    if (
+                        destination.piece.colour !== this.colour &&
+                        destination.piece.type === "k"
+                    ) {
+                        destination.isAttacked[this.colour] = true;
+                        attackedSquares.push(destination);
+                        continue;
+                    }
+
+                    destination.isAttacked[this.colour] = true;
+                    attackedSquares.push(destination);
+                    break;
+                }
+
+                destination.isAttacked[this.colour] = true;
+                attackedSquares.push(destination);
+            }
+        });
+
+        return attackedSquares;
     }
 }
 
@@ -119,8 +202,8 @@ class Knight extends Piece {
     type = "n";
     value = 3;
 
-    getValidMoves(board, row, col) {
-        let validMoves = [];
+    getPossibleMoves(board, row, col) {
+        let possibleMoves = [];
 
         const offsets = [
             [-2, -1],
@@ -147,21 +230,56 @@ class Knight extends Piece {
 
             const destination = board[destinationRow][destinationCol];
 
-            if (destination.piece != null) {
-                if (destination.piece.colour == this.colour) {
+            if (destination.piece !== null) {
+                if (destination.piece.colour === this.colour) {
                     continue;
                 } else {
-                    validMoves.push(
+                    possibleMoves.push(
                         new Move(board[row][col], destination, true),
                     );
                     continue;
                 }
             }
 
-            validMoves.push(new Move(board[row][col], destination, false));
+            possibleMoves.push(new Move(board[row][col], destination, false));
         }
 
-        return validMoves;
+        return possibleMoves;
+    }
+
+    getAttackedSquares(board, row, col) {
+        let attackedSquares = [];
+
+        const offsets = [
+            [-2, -1],
+            [-2, 1],
+            [-1, -2],
+            [-1, 2],
+            [1, -2],
+            [1, 2],
+            [2, -1],
+            [2, 1],
+        ];
+
+        for (const [rowOffset, colOffset] of offsets) {
+            const destinationRow = row + rowOffset;
+            const destinationCol = col + colOffset;
+
+            if (
+                destinationRow < 0 ||
+                destinationRow > 7 ||
+                destinationCol < 0 ||
+                destinationCol > 7
+            )
+                continue;
+
+            const destination = board[destinationRow][destinationCol];
+
+            destination.isAttacked[this.colour] = true;
+            attackedSquares.push(destination);
+        }
+
+        return attackedSquares;
     }
 }
 
@@ -169,8 +287,8 @@ class Bishop extends Piece {
     type = "b";
     value = 3;
 
-    getValidMoves(board, row, col) {
-        let validMoves = [];
+    getPossibleMoves(board, row, col) {
+        let possibleMoves = [];
 
         const offsets = [
             [
@@ -226,22 +344,104 @@ class Bishop extends Piece {
 
                 const destination = board[destinationRow][destinationCol];
 
-                if (destination.piece != null) {
-                    if (destination.piece.colour == this.colour) {
+                if (destination.piece !== null) {
+                    if (destination.piece.colour === this.colour) {
                         break;
                     } else {
-                        validMoves.push(
+                        possibleMoves.push(
                             new Move(board[row][col], destination, true),
                         );
                         break;
                     }
                 }
 
-                validMoves.push(new Move(board[row][col], destination, false));
+                possibleMoves.push(
+                    new Move(board[row][col], destination, false),
+                );
             }
         });
 
-        return validMoves;
+        return possibleMoves;
+    }
+
+    getAttackedSquares(board, row, col) {
+        let attackedSquares = [];
+
+        const offsets = [
+            [
+                [-1, -1],
+                [-2, -2],
+                [-3, -3],
+                [-4, -4],
+                [-5, -5],
+                [-6, -6],
+                [-7, -7],
+            ],
+            [
+                [-1, 1],
+                [-2, 2],
+                [-3, 3],
+                [-4, 4],
+                [-5, 5],
+                [-6, 6],
+                [-7, 7],
+            ],
+            [
+                [1, -1],
+                [2, -2],
+                [3, -3],
+                [4, -4],
+                [5, -5],
+                [6, -6],
+                [7, -7],
+            ],
+            [
+                [1, 1],
+                [2, 2],
+                [3, 3],
+                [4, 4],
+                [5, 5],
+                [6, 6],
+                [7, 7],
+            ],
+        ];
+
+        offsets.forEach((direction) => {
+            for (const [rowOffset, colOffset] of direction) {
+                const destinationRow = row + rowOffset;
+                const destinationCol = col + colOffset;
+
+                if (
+                    destinationRow < 0 ||
+                    destinationRow > 7 ||
+                    destinationCol < 0 ||
+                    destinationCol > 7
+                )
+                    continue;
+
+                const destination = board[destinationRow][destinationCol];
+
+                if (destination.piece !== null) {
+                    if (
+                        destination.piece.colour !== this.colour &&
+                        destination.piece.type === "k"
+                    ) {
+                        destination.isAttacked[this.colour] = true;
+                        attackedSquares.push(destination);
+                        continue;
+                    }
+
+                    destination.isAttacked[this.colour] = true;
+                    attackedSquares.push(destination);
+                    break;
+                }
+
+                destination.isAttacked[this.colour] = true;
+                attackedSquares.push(destination);
+            }
+        });
+
+        return attackedSquares;
     }
 }
 
@@ -249,8 +449,8 @@ class Queen extends Piece {
     type = "q";
     value = 9;
 
-    getValidMoves(board, row, col) {
-        let validMoves = [];
+    getPossibleMoves(board, row, col) {
+        let possibleMoves = [];
 
         const offsets = [
             [
@@ -342,22 +542,140 @@ class Queen extends Piece {
 
                 const destination = board[destinationRow][destinationCol];
 
-                if (destination.piece != null) {
-                    if (destination.piece.colour == this.colour) {
+                if (destination.piece !== null) {
+                    if (destination.piece.colour === this.colour) {
                         break;
                     } else {
-                        validMoves.push(
+                        possibleMoves.push(
                             new Move(board[row][col], destination, true),
                         );
                         break;
                     }
                 }
 
-                validMoves.push(new Move(board[row][col], destination, false));
+                possibleMoves.push(
+                    new Move(board[row][col], destination, false),
+                );
             }
         });
 
-        return validMoves;
+        return possibleMoves;
+    }
+
+    getAttackedSquares(board, row, col) {
+        let attackedSquares = [];
+
+        const offsets = [
+            [
+                [-1, 0],
+                [-2, 0],
+                [-3, 0],
+                [-4, 0],
+                [-5, 0],
+                [-6, 0],
+                [-7, 0],
+            ],
+            [
+                [0, 1],
+                [0, 2],
+                [0, 3],
+                [0, 4],
+                [0, 5],
+                [0, 6],
+                [0, 7],
+            ],
+            [
+                [0, -1],
+                [0, -2],
+                [0, -3],
+                [0, -4],
+                [0, -5],
+                [0, -6],
+                [0, -7],
+            ],
+            [
+                [1, 0],
+                [2, 0],
+                [3, 0],
+                [4, 0],
+                [5, 0],
+                [6, 0],
+                [7, 0],
+            ],
+            [
+                [-1, -1],
+                [-2, -2],
+                [-3, -3],
+                [-4, -4],
+                [-5, -5],
+                [-6, -6],
+                [-7, -7],
+            ],
+            [
+                [-1, 1],
+                [-2, 2],
+                [-3, 3],
+                [-4, 4],
+                [-5, 5],
+                [-6, 6],
+                [-7, 7],
+            ],
+            [
+                [1, -1],
+                [2, -2],
+                [3, -3],
+                [4, -4],
+                [5, -5],
+                [6, -6],
+                [7, -7],
+            ],
+            [
+                [1, 1],
+                [2, 2],
+                [3, 3],
+                [4, 4],
+                [5, 5],
+                [6, 6],
+                [7, 7],
+            ],
+        ];
+
+        offsets.forEach((direction) => {
+            for (const [rowOffset, colOffset] of direction) {
+                const destinationRow = row + rowOffset;
+                const destinationCol = col + colOffset;
+
+                if (
+                    destinationRow < 0 ||
+                    destinationRow > 7 ||
+                    destinationCol < 0 ||
+                    destinationCol > 7
+                )
+                    continue;
+
+                const destination = board[destinationRow][destinationCol];
+
+                if (destination.piece !== null) {
+                    if (
+                        destination.piece.colour !== this.colour &&
+                        destination.piece.type === "k"
+                    ) {
+                        destination.isAttacked[this.colour] = true;
+                        attackedSquares.push(destination);
+                        continue;
+                    }
+
+                    destination.isAttacked[this.colour] = true;
+                    attackedSquares.push(destination);
+                    break;
+                }
+
+                destination.isAttacked[this.colour] = true;
+                attackedSquares.push(destination);
+            }
+        });
+
+        return attackedSquares;
     }
 }
 
@@ -365,8 +683,8 @@ class King extends Piece {
     type = "k";
     value = 0;
 
-    getValidMoves(board, row, col) {
-        let validMoves = [];
+    getPossibleMoves(board, row, col) {
+        let possibleMoves = [];
 
         const offsets = [
             [-1, -1],
@@ -393,21 +711,56 @@ class King extends Piece {
 
             const destination = board[destinationRow][destinationCol];
 
-            if (destination.piece != null) {
-                if (destination.piece.colour == this.colour) {
+            if (destination.piece !== null) {
+                if (destination.piece.colour === this.colour) {
                     continue;
                 } else {
-                    validMoves.push(
+                    possibleMoves.push(
                         new Move(board[row][col], destination, true),
                     );
                     continue;
                 }
             }
 
-            validMoves.push(new Move(board[row][col], destination, false));
+            possibleMoves.push(new Move(board[row][col], destination, false));
         }
 
-        return validMoves;
+        return possibleMoves;
+    }
+
+    getAttackedSquares(board, row, col) {
+        let attackedSquares = [];
+
+        const offsets = [
+            [-1, -1],
+            [-1, 0],
+            [-1, 1],
+            [0, -1],
+            [0, 1],
+            [1, -1],
+            [1, 0],
+            [1, 1],
+        ];
+
+        for (const [rowOffset, colOffset] of offsets) {
+            const destinationRow = row + rowOffset;
+            const destinationCol = col + colOffset;
+
+            if (
+                destinationRow < 0 ||
+                destinationRow > 7 ||
+                destinationCol < 0 ||
+                destinationCol > 7
+            )
+                continue;
+
+            const destination = board[destinationRow][destinationCol];
+
+            destination.isAttacked[this.colour] = true;
+            attackedSquares.push(destination);
+        }
+
+        return attackedSquares;
     }
 }
 
@@ -415,11 +768,11 @@ class Pawn extends Piece {
     type = "p";
     value = 1;
 
-    getValidMoves(board, row, col) {
-        let validMoves = [];
+    getPossibleMoves(board, row, col) {
+        let possibleMoves = [];
 
         let offsets = {};
-        if (this.colour == "w") {
+        if (this.colour === "w") {
             offsets = {
                 moves: [[-1, 0]],
                 captures: [
@@ -428,7 +781,10 @@ class Pawn extends Piece {
                 ],
             };
 
-            if (board[row][col].row == 6 && board[row - 1][col].piece == null) {
+            if (
+                board[row][col].row === 6 &&
+                board[row - 1][col].piece === null
+            ) {
                 offsets.moves.push([-2, 0]);
             }
         } else {
@@ -440,7 +796,10 @@ class Pawn extends Piece {
                 ],
             };
 
-            if (board[row][col].row == 1 && board[row + 1][col].piece == null) {
+            if (
+                board[row][col].row === 1 &&
+                board[row + 1][col].piece === null
+            ) {
                 offsets.moves.push([2, 0]);
             }
         }
@@ -459,11 +818,11 @@ class Pawn extends Piece {
 
             const destination = board[destinationRow][destinationCol];
 
-            if (destination.piece != null) {
+            if (destination.piece !== null) {
                 continue;
             }
 
-            validMoves.push(new Move(board[row][col], destination, false));
+            possibleMoves.push(new Move(board[row][col], destination, false));
         }
 
         for (const [rowOffset, colOffset] of offsets.captures) {
@@ -481,16 +840,54 @@ class Pawn extends Piece {
             const destination = board[destinationRow][destinationCol];
 
             if (
-                destination.piece == null ||
-                destination.piece.colour == this.colour
+                destination.piece === null ||
+                destination.piece.colour === this.colour
             ) {
                 continue;
             }
 
-            validMoves.push(new Move(board[row][col], destination, true));
+            possibleMoves.push(new Move(board[row][col], destination, true));
         }
 
-        return validMoves;
+        return possibleMoves;
+    }
+
+    getAttackedSquares(board, row, col) {
+        let attackedSquares = [];
+
+        let offsets = [];
+
+        if (this.colour === "w") {
+            offsets = [
+                [-1, -1],
+                [-1, 1],
+            ];
+        } else {
+            offsets = [
+                [1, -1],
+                [1, 1],
+            ];
+        }
+
+        for (const [rowOffset, colOffset] of offsets) {
+            const destinationRow = row + rowOffset;
+            const destinationCol = col + colOffset;
+
+            if (
+                destinationRow < 0 ||
+                destinationRow > 7 ||
+                destinationCol < 0 ||
+                destinationCol > 7
+            )
+                continue;
+
+            const destination = board[destinationRow][destinationCol];
+
+            destination.isAttacked[this.colour] = true;
+            attackedSquares.push(destination);
+        }
+
+        return attackedSquares;
     }
 }
 
@@ -502,6 +899,7 @@ class Square {
         this.piece = null;
         this.isLight = (row + col) % 2 === 0;
         this.isSelected = false;
+        this.isAttacked = { w: false, b: false };
         this.element = document.createElement("div");
     }
 }
@@ -529,17 +927,17 @@ class Board {
         this.board = createSquares();
 
         this.selectedPiece = null;
-        this.validMoves = [];
+        this.legalMoves = [];
     }
 
-    allSquares() {
+    allSquares(board = this.board) {
         const squaresArray = [];
 
         for (let i = 0; i < 8; i++) {
             for (let j = 0; j < 8; j++) {
                 const currentSquare =
-                    this.board[this.player == "w" ? i : 7 - i][
-                        this.player == "w" ? j : 7 - j
+                    board[this.player === "w" ? i : 7 - i][
+                        this.player === "w" ? j : 7 - j
                     ];
 
                 squaresArray.push(currentSquare);
@@ -554,14 +952,66 @@ class Board {
         let blackValue = 0;
 
         for (const currentSquare of this.allSquares()) {
-            if (currentSquare.piece?.colour == "w") {
+            if (currentSquare.piece?.colour === "w") {
                 whiteValue += currentSquare.piece.value;
-            } else if (currentSquare.piece?.colour == "b") {
+            } else if (currentSquare.piece?.colour === "b") {
                 blackValue += currentSquare.piece.value;
             }
         }
 
         return whiteValue - blackValue;
+    }
+
+    renderAttackedSquares() {
+        /*for (const currentSquare of this.allSquares()) {
+            currentSquare.isAttacked.w = false;
+            currentSquare.isAttacked.b = false;
+            currentSquare.element.classList.remove(
+                "is-attacked-by-w",
+                "is-attacked-by-b",
+            );
+        }
+
+        for (const currentSquare of this.allSquares()) {
+            currentSquare.piece
+                ?.getAttackedSquares(
+                    this.board,
+                    currentSquare.row,
+                    currentSquare.col,
+                )
+                .forEach((a) => {
+                    a.element.classList.add(
+                        `is-attacked-by-${currentSquare.piece?.colour}`,
+                    );
+                });
+        }*/
+    }
+
+    getAllAttackedSquares(board = this.board) {
+        const attackedSquares = { w: [], b: [] };
+
+        for (const currentSquare of this.allSquares(board)) {
+            currentSquare.isAttacked = { w: false, b: false };
+        }
+
+        for (const currentSquare of this.allSquares(board)) {
+            if (currentSquare.piece) {
+                currentSquare.piece.getAttackedSquares(
+                    board,
+                    currentSquare.row,
+                    currentSquare.col,
+                );
+            }
+        }
+
+        for (const currentSquare of this.allSquares(board)) {
+            if (currentSquare.isAttacked.w)
+                attackedSquares.w.push(currentSquare);
+            if (currentSquare.isAttacked.b)
+                attackedSquares.b.push(currentSquare);
+        }
+
+        return attackedSquares;
     }
 
     setup() {
@@ -579,7 +1029,13 @@ class Board {
             });
         }
 
-        //starting position
+        //testing
+        /*this.board[3][3].piece = new King("b");
+        this.board[0][1].piece = new King("w");
+        this.board[7][3].piece = new Rook("w");
+        this.board[5][3].piece = new Bishop("w");
+        this.board[2][6].piece = new Knight("b");*/
+        
         {
             this.board[0][0].piece = new Rook("b");
             this.board[0][1].piece = new Knight("b"); //
@@ -620,19 +1076,19 @@ class Board {
     }
 
     handleSquareClick(square) {
-        //if (this.game.currentTurn != this.player) return; (actual)
+        //if (this.game.currentTurn !== this.player) return; (actual)
 
-        if (this.selectedPiece != null) {
-            const move = this.validMoves.find((move) => move.to === square);
+        if (this.selectedPiece !== null) {
+            const move = this.legalMoves.find((move) => move.to === square);
 
-            if (move != null) {
+            if (move) {
                 this.game.makeMove(move);
                 return;
             }
         }
 
-        //if (square.piece?.colour == this.player) { (actual)
-        if (square.piece?.colour == this.game.currentTurn) {
+        //if (square.piece?.colour === this.player) { (actual)
+        if (square.piece?.colour === this.game.currentTurn) {
             this.selectPiece(square);
         } else {
             this.deselectPiece();
@@ -644,31 +1100,25 @@ class Board {
 
         this.selectedPiece = square.piece;
 
-        this.validMoves = this.selectedPiece.getValidMoves(
-            this.board,
-            square.row,
-            square.col,
-        );
+        this.legalMoves = this.game.getLegalMoves(this.selectedPiece, square);
 
         square.element.classList.add("selected-square");
-        for (const move of this.validMoves) {
+        for (const move of this.legalMoves) {
             const circle = document.createElement("div");
-
             circle.classList.add(move.isCapture ? "capture-circle" : "circle");
-
             move.to.element.append(circle);
         }
     }
 
     deselectPiece() {
-        if (this.selectedPiece != null) {
+        if (this.selectedPiece !== null) {
             this.selectedPiece.element.parentNode.classList.remove(
                 "selected-square",
             );
         }
 
         this.selectedPiece = null;
-        this.validMoves = [];
+        this.legalMoves = [];
 
         document
             .querySelectorAll(".circle, .capture-circle")
@@ -680,10 +1130,19 @@ class Board {
             square.classList.remove("last-move");
         });
 
-        if (this.game.lastMove == null) return;
+        if (this.game.lastMove === null) return;
 
         this.game.lastMove.from.element.classList.add("last-move");
         this.game.lastMove.to.element.classList.add("last-move");
+    }
+
+    createPieceIcon(piece) {
+        const icon = document.createElement("img");
+        icon.classList.add("pieces");
+        icon.src = `./pieces/${piece.colour}${piece.type}.svg`;
+        icon.draggable = false;
+
+        return icon;
     }
 
     render() {
@@ -691,14 +1150,46 @@ class Board {
             const square = currentSquare.element;
 
             square.querySelector(".pieces")?.remove();
-            if (currentSquare.piece != null) {
-                const icon = document.createElement("img");
-                icon.classList = "pieces";
-                icon.src = `./pieces/${currentSquare.piece.colour}${currentSquare.piece.type}.svg`;
-                icon.draggable = false;
+            if (currentSquare.piece !== null) {
+                const icon = this.createPieceIcon(currentSquare.piece);
 
                 square.append(icon);
                 currentSquare.piece.element = icon;
+            }
+        }
+    }
+
+    getKingSquare(colour, board = this.board) {
+        for (const currentSquare of this.allSquares(board)) {
+            if (
+                currentSquare.piece?.type === "k" &&
+                currentSquare.piece?.colour === colour
+            )
+                return currentSquare;
+        }
+    }
+
+    createBoardCopy() {
+        return this.board.map((row) =>
+            row.map((square) => {
+                const copiedSquare = new Square(square.row, square.col);
+                copiedSquare.piece = square.piece;
+                return copiedSquare;
+            }),
+        );
+    }
+
+    renderCheck() {
+        document.querySelectorAll(".in-check").forEach(c => c.remove());
+
+        for (const currentSquare of this.allSquares()) {
+            if (
+                currentSquare.piece?.type === "k" &&
+                this.game.isInCheck(currentSquare.piece.colour)
+            ) {
+                const visualCheck = document.createElement("div");
+                visualCheck.classList.add("in-check");
+                currentSquare.element.append(visualCheck);
             }
         }
     }
@@ -709,7 +1200,7 @@ function setPlayerColour(colour) {
 
     const topPlayerColour = document.getElementById("top-player-colour");
     const bottomPlayerColour = document.getElementById("bottom-player-colour");
-    if (colour == "w") {
+    if (colour === "w") {
         bottomPlayerColour.innerHTML = "White";
         topPlayerColour.innerHTML = "Black";
     } else {
@@ -721,16 +1212,17 @@ function setPlayerColour(colour) {
 }
 
 const pieceOrder = {
-    q: 0,
-    r: 1,
+    p: 0,
+    n: 1,
     b: 2,
-    n: 3,
-    p: 4,
+    r: 3,
+    q: 4,
 };
 
 class Game {
     constructor() {
         this.player = playerColour;
+        this.opponent = this.player === "w" ? "b" : "w";
         this.currentTurn = "w";
 
         this.topCapturesContainer = document.getElementById(
@@ -750,6 +1242,10 @@ class Game {
         this.board = new Board(this.player, this);
         this.board.setup();
         this.board.render();
+    }
+
+    getOpponentTurn() {
+        return this.currentTurn === "w" ? "b" : "w";
     }
 
     createCapturedIcon(piece) {
@@ -776,7 +1272,7 @@ class Game {
         for (const piece of this.capturedPieces.w) {
             const icon = this.createCapturedIcon(piece);
 
-            this.player == "w"
+            this.player === "w"
                 ? this.bottomCapturesContainer.append(icon)
                 : this.topCapturesContainer.append(icon);
         }
@@ -784,29 +1280,67 @@ class Game {
         for (const piece of this.capturedPieces.b) {
             const icon = this.createCapturedIcon(piece);
 
-            this.player == "b"
+            this.player === "b"
                 ? this.bottomCapturesContainer.append(icon)
                 : this.topCapturesContainer.append(icon);
         }
 
         const difference = this.board.getMaterialDifference();
 
-        if (difference != 0) {
+        if (difference !== 0) {
             const advantage = document.createElement("p");
             advantage.textContent = "+ " + Math.abs(difference);
 
             if (difference > 0) {
-                (this.player == "w"
+                (this.player === "w"
                     ? this.bottomCapturesContainer
                     : this.topCapturesContainer
                 ).append(advantage);
             } else {
-                (this.player == "b"
+                (this.player === "b"
                     ? this.bottomCapturesContainer
                     : this.topCapturesContainer
                 ).append(advantage);
             }
         }
+    }
+
+    isInCheck(colour, board = this.board.board) {
+        const kingSquare = this.board.getKingSquare(colour, board);
+
+        const opponentTurn = colour === "w" ? "b" : "w";
+
+        const attackedSquares =
+            this.board.getAllAttackedSquares(board)[opponentTurn];
+
+        return attackedSquares.includes(kingSquare);
+    }
+
+    theoreticalMove(move, boardCopy) {
+        const piece = boardCopy[move.from.row][move.from.col].piece;
+
+        boardCopy[move.to.row][move.to.col].piece = piece;
+        boardCopy[move.from.row][move.from.col].piece = null;
+    }
+
+    checkMoveLegality(move, colour) {
+        const boardCopy = this.board.createBoardCopy();
+
+        this.theoreticalMove(move, boardCopy);
+
+        return !this.isInCheck(colour, boardCopy);
+    }
+
+    getLegalMoves(piece, square) {
+        const possibleMoves = piece.getPossibleMoves(
+            this.board.board,
+            square.row,
+            square.col,
+        );
+
+        return possibleMoves.filter((move) =>
+            this.checkMoveLegality(move, piece.colour),
+        );
     }
 
     makeMove(move) {
@@ -822,7 +1356,12 @@ class Game {
 
         this.lastMove = move;
 
-        this.currentTurn = this.currentTurn == "w" ? "b" : "w";
+        this.currentTurn = this.getOpponentTurn();
+
+        move.isCheck = this.isInCheck(this.currentTurn);
+        this.board.renderCheck();
+
+        this.board.renderAttackedSquares();
 
         this.board.deselectPiece();
         this.board.render();
