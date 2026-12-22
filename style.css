@@ -95,15 +95,3 @@ body {
 .selected-square .in-check {
     display: none;
 }
-
-.square.is-attacked-by-w {
-    box-sizing: border-box;
-    border-top: 1vw solid white;
-    border-left: 1vw solid white;
-}
-
-.square.is-attacked-by-b {
-    box-sizing: border-box;
-    border-bottom: 1vw solid black;
-    border-right: 1vw solid black;
-}
