@@ -53,6 +53,7 @@ body {
 }
 
 .capture-circle {
+    z-index: 2;
     border-radius: 50%;
     width: 8vw;
     height: 8vw;
@@ -94,4 +95,52 @@ body {
 
 .selected-square .in-check {
     display: none;
+}
+
+.promotion-menu {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    width: 8vw;
+    height: 36vw;
+    background-color: white;
+    border-radius: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.promotion-piece-container {
+    width: 8vw;
+    height: 8vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.promotion-piece-container:hover {
+    background-color: lightgray;
+}
+
+.promotion-piece-icon {
+    width: 7.5vw;
+    height: 7.5vw;
+}
+
+.promotion-exit-container {
+    width: 8vw;
+    height: 4vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.promotion-exit-container:hover {
+    background-color: lightgray;
+}
+
+.promotion-exit-icon {
+    width: 3vw;
+    height: 3vw;
+    filter: brightness(0) saturate(100) invert(40%);
 }

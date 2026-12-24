@@ -28,6 +28,8 @@ class Move {
         this.isCastling = options.isCastling ?? false;
         this.isDoublePawnPush = options.isDoublePawnPush ?? false;
         this.isEnPassant = options.isEnPassant ?? false;
+        this.isPromotion = options.isPromotion ?? false;
+        this.promotionPiece = options.promotionPiece ?? null;
 
         this.isCheck = false;
         this.isCheckmate = false;
@@ -36,6 +38,7 @@ class Move {
 
 class Rook extends Piece {
     type = "r";
+    initialType = "r";
     value = 5;
 
     getPossibleMoves(board, row, col) {
@@ -198,6 +201,7 @@ class Rook extends Piece {
 
 class Knight extends Piece {
     type = "n";
+    initialType = "n";
     value = 3;
 
     getPossibleMoves(board, row, col) {
@@ -285,6 +289,7 @@ class Knight extends Piece {
 
 class Bishop extends Piece {
     type = "b";
+    initialType = "b";
     value = 3;
 
     getPossibleMoves(board, row, col) {
@@ -447,6 +452,7 @@ class Bishop extends Piece {
 
 class Queen extends Piece {
     type = "q";
+    initialType = "q";
     value = 9;
 
     getPossibleMoves(board, row, col) {
@@ -681,6 +687,7 @@ class Queen extends Piece {
 
 class King extends Piece {
     type = "k";
+    initialType = "k";
     value = 0;
 
     getPossibleMoves(board, row, col, castlingRights) {
@@ -836,6 +843,7 @@ class King extends Piece {
 
 class Pawn extends Piece {
     type = "p";
+    initialType = "p";
     value = 1;
 
     getPossibleMoves(board, row, col, castlingRights, enPassantTarget) {
@@ -898,7 +906,31 @@ class Pawn extends Piece {
                         isDoublePawnPush: true,
                     }),
                 );
-                break;
+                continue;
+            }
+
+            const isPromotionRow = destinationRow === 7 || destinationRow === 0;
+
+            if (isPromotionRow) {
+                possibleMoves.push(
+                    new Move(board[row][col], destination, {
+                        isPromotion: true,
+                        promotionPiece: "q",
+                    }),
+                    new Move(board[row][col], destination, {
+                        isPromotion: true,
+                        promotionPiece: "n",
+                    }),
+                    new Move(board[row][col], destination, {
+                        isPromotion: true,
+                        promotionPiece: "r",
+                    }),
+                    new Move(board[row][col], destination, {
+                        isPromotion: true,
+                        promotionPiece: "b",
+                    }),
+                );
+                continue;
             }
 
             possibleMoves.push(new Move(board[row][col], destination));
@@ -926,6 +958,38 @@ class Pawn extends Piece {
                     new Move(board[row][col], destination, {
                         isCapture: true,
                         isEnPassant: true,
+                    }),
+                );
+                continue;
+            }
+
+            const isPromotionRow = destinationRow === 7 || destinationRow === 0;
+
+            if (
+                destination.piece !== null &&
+                destination.piece.colour !== this.colour &&
+                isPromotionRow
+            ) {
+                possibleMoves.push(
+                    new Move(board[row][col], destination, {
+                        isCapture: true,
+                        isPromotion: true,
+                        promotionPiece: "q",
+                    }),
+                    new Move(board[row][col], destination, {
+                        isCapture: true,
+                        isPromotion: true,
+                        promotionPiece: "n",
+                    }),
+                    new Move(board[row][col], destination, {
+                        isCapture: true,
+                        isPromotion: true,
+                        promotionPiece: "r",
+                    }),
+                    new Move(board[row][col], destination, {
+                        isCapture: true,
+                        isPromotion: true,
+                        promotionPiece: "b",
                     }),
                 );
                 continue;
@@ -1147,6 +1211,11 @@ class Board {
             const move = this.legalMoves.find((move) => move.to === square);
 
             if (move) {
+                if (move.isPromotion) {
+                    this.renderPromotionMenu(move.to);
+                    return;
+                }
+
                 this.game.makeMove(move);
                 return;
             }
@@ -1168,7 +1237,13 @@ class Board {
         this.legalMoves = this.game.getLegalMoves(this.selectedPiece, square);
 
         square.element.classList.add("selected-square");
+
+        const renderedCircles = new Set();
+
         for (const move of this.legalMoves) {
+            if (renderedCircles.has(move.to.element)) continue;
+            renderedCircles.add(move.to.element);
+
             const circle = document.createElement("div");
             circle.classList.add(
                 move.isEnPassant
@@ -1177,6 +1252,7 @@ class Board {
                       ? "capture-circle"
                       : "circle",
             );
+
             move.to.element.append(circle);
         }
     }
@@ -1190,6 +1266,8 @@ class Board {
 
         this.selectedPiece = null;
         this.legalMoves = [];
+
+        document.querySelectorAll(".promotion-menu").forEach((c) => c.remove());
 
         document
             .querySelectorAll(".circle, .capture-circle")
@@ -1264,6 +1342,61 @@ class Board {
             }
         }
     }
+
+    renderPromotionMenu(destination) {
+        document.querySelectorAll(".promotion-menu").forEach((menu) => menu.remove());
+
+        const menu = document.createElement("div");
+        menu.classList.add("promotion-menu");
+
+        const promotionArray = ["q", "n", "r", "b"];
+
+        const promotionMoves = this.legalMoves.filter(
+            (move) => move.to === destination && move.isPromotion,
+        );
+
+        for (let i = 0; i < 4; i++) {
+            const promotionPieceContainer = document.createElement("div");
+            promotionPieceContainer.classList.add("promotion-piece-container");
+
+            const promotionOption = promotionArray[i];
+
+            const promotionPieceIcon = document.createElement("img");
+            promotionPieceIcon.classList.add("promotion-piece-icon");
+            promotionPieceIcon.src = `./pieces/${this.selectedPiece.colour}${promotionOption}.svg`;
+            promotionPieceIcon.draggable = false;
+
+            promotionPieceContainer.append(promotionPieceIcon);
+
+            const promotionMove = promotionMoves.find(
+                (move) => move.promotionPiece === promotionOption,
+            );
+
+            promotionPieceContainer.onclick = () => {
+                this.game.makeMove(promotionMove);
+            };
+
+            menu.append(promotionPieceContainer);
+        }
+
+        const promotionExitContainer = document.createElement("div");
+        promotionExitContainer.classList.add("promotion-exit-container");
+
+        const promotionExitIcon = document.createElement("img");
+        promotionExitIcon.classList.add("promotion-exit-icon");
+        promotionExitIcon.src = `./icons/x.svg`;
+        promotionExitIcon.draggable = false;
+
+        promotionExitContainer.append(promotionExitIcon);
+
+        promotionExitContainer.onclick = () => {
+            this.deselectPiece();
+        };
+
+        menu.append(promotionExitContainer);
+
+        destination.element.append(menu);
+    }
 }
 
 function setPlayerColour(colour) {
@@ -1331,7 +1464,7 @@ class Game {
     createCapturedIcon(piece) {
         const icon = document.createElement("img");
         icon.classList.add("captured-piece");
-        icon.src = `./pieces/${piece.colour}${piece.type}.svg`;
+        icon.src = `./pieces/${piece.colour}${piece.initialType}.svg`;
         icon.draggable = false;
 
         return icon;
@@ -1416,6 +1549,21 @@ class Game {
 
         if (move.isEnPassant) {
             boardCopy[move.from.row][this.enPassantTarget.col].piece = null;
+        }
+
+        if (move.isPromotion) {
+            const promotionClasses = {
+                q: Queen,
+                n: Knight,
+                r: Rook,
+                b: Bishop,
+            };
+
+            const PieceClass = promotionClasses[move.promotionPiece];
+
+            boardCopy[move.to.row][move.to.col].piece = new PieceClass(
+                piece.colour,
+            );
         }
     }
 
@@ -1508,14 +1656,13 @@ class Game {
 
         if (move.isCastling) {
             const castlingRow = move.from.row;
-            const rookColour = move.from.piece.colour;
 
             if (move.to.col < move.from.col) {
                 this.board.board[castlingRow][0].piece = null;
-                this.board.board[castlingRow][3].piece = new Rook(rookColour);
+                this.board.board[castlingRow][3].piece = new Rook(piece.colour);
             } else {
                 this.board.board[castlingRow][7].piece = null;
-                this.board.board[castlingRow][5].piece = new Rook(rookColour);
+                this.board.board[castlingRow][5].piece = new Rook(piece.colour);
             }
         }
 
@@ -1535,7 +1682,22 @@ class Game {
             this.enPassantTarget = null;
         }
 
-        move.to.piece = piece;
+        if (move.isPromotion) {
+            const promotionClasses = {
+                q: Queen,
+                n: Knight,
+                r: Rook,
+                b: Bishop,
+            };
+
+            const pieceClass = promotionClasses[move.promotionPiece];
+
+            move.to.piece = new pieceClass(piece.colour);
+            move.to.piece.initialType = "p";
+        } else {
+            move.to.piece = piece;
+        }
+
         move.from.piece = null;
 
         this.lastMove = move;
