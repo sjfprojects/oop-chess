@@ -1,14 +1,10 @@
-//pawn promotion
-/*
-all game outcomes:
-- win (checkmate)
-- loss (checkmate, resign)
-- draw (stalemate, repetition, 50 move rule, insufficient material)
-*/
-//fen
-//computer
 //move history
-//settings
+//threefold repetition
+//resignation
+
+//computer
+//game settings
+//preferences
 //css
 
 class Piece {
@@ -1089,14 +1085,14 @@ class Board {
         this.legalMoves = [];
     }
 
-    allSquares(board = this.board) {
+    allSquares(board = this.board, orientation = this.player) {
         const squaresArray = [];
 
         for (let i = 0; i < 8; i++) {
             for (let j = 0; j < 8; j++) {
                 const currentSquare =
-                    board[this.player === "w" ? i : 7 - i][
-                        this.player === "w" ? j : 7 - j
+                    board[orientation === "w" ? i : 7 - i][
+                        orientation === "w" ? j : 7 - j
                     ];
 
                 squaresArray.push(currentSquare);
@@ -1162,6 +1158,11 @@ class Board {
                 this.handleSquareClick(currentSquare);
             });
         }
+
+        /*this.board[0][4].piece = new King("b");
+        this.board[1][4].piece = new Pawn("w");
+        this.board[2][3].piece = new King("w");
+        this.board[4][6].piece = new Bishop("b");*/
 
         {
             this.board[0][0].piece = new Rook("b");
@@ -1344,7 +1345,9 @@ class Board {
     }
 
     renderPromotionMenu(destination) {
-        document.querySelectorAll(".promotion-menu").forEach((menu) => menu.remove());
+        document
+            .querySelectorAll(".promotion-menu")
+            .forEach((menu) => menu.remove());
 
         const menu = document.createElement("div");
         menu.classList.add("promotion-menu");
@@ -1423,6 +1426,84 @@ const pieceOrder = {
     q: 4,
 };
 
+class FEN {
+    constructor(game) {
+        this.game = game;
+
+        this.piecePlacement = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+        this.activeColour = "w";
+        this.castlingRights = "KQkq";
+        this.enPassantTarget = "-";
+        this.halfMoveClock = 0;
+        this.fullMoveNumber = 1;
+    }
+
+    fullString() {
+        return [
+            this.piecePlacement,
+            this.activeColour,
+            this.castlingRights,
+            this.enPassantTarget,
+            this.halfMoveClock,
+            this.fullMoveNumber,
+        ].join(" ");
+    }
+
+    updateFEN() {
+        this.piecePlacement = this.updatePiecePlacement();
+        this.activeColour = this.game.currentTurn;
+        this.castlingRights = this.game.getCastlingRights();
+        this.enPassantTarget = this.game.enPassantTarget
+            ? this.game.enPassantTarget.notation
+            : "-";
+        this.halfMoveClock = this.game.halfMoveClock;
+        this.fullMoveNumber = this.game.fullMoveNumber;
+    }
+
+    updatePiecePlacement() {
+        const newPlacement = [];
+
+        let rowCount = 0;
+        let emptySquareCount = 0;
+
+        for (const currentSquare of this.game.board.allSquares(
+            this.game.board.board,
+            "w",
+        )) {
+            if (currentSquare.piece !== null) {
+                if (emptySquareCount !== 0) {
+                    newPlacement.push(emptySquareCount.toString());
+                }
+                emptySquareCount = 0;
+
+                newPlacement.push(
+                    currentSquare.piece.colour === "w"
+                        ? currentSquare.piece.type.toUpperCase()
+                        : currentSquare.piece.type,
+                );
+            } else {
+                emptySquareCount += 1;
+            }
+
+            rowCount += 1;
+            if (rowCount === 8) {
+                rowCount = 0;
+
+                if (emptySquareCount !== 0) {
+                    newPlacement.push(emptySquareCount.toString());
+                }
+                emptySquareCount = 0;
+
+                newPlacement.push("/");
+            }
+        }
+
+        newPlacement.pop();
+
+        return newPlacement.join("");
+    }
+}
+
 class Game {
     constructor() {
         this.player = playerColour;
@@ -1451,6 +1532,13 @@ class Game {
         this.enPassantTarget = null;
 
         this.lastMove = null;
+
+        this.winner = null;
+        this.result = "ongoing";
+
+        this.fen = new FEN(this);
+        this.halfMoveClock = 0;
+        this.fullMoveNumber = 1;
 
         this.board = new Board(this.player, this);
         this.board.setup();
@@ -1589,6 +1677,29 @@ class Game {
         );
     }
 
+    getAllLegalMoves(colour) {
+        const allLegalMoves = [];
+
+        for (const currentSquare of this.board.allSquares()) {
+            if (
+                currentSquare.piece === null ||
+                currentSquare.piece.colour != colour
+            )
+                continue;
+
+            const currentLegalMoves = this.getLegalMoves(
+                currentSquare.piece,
+                currentSquare,
+            );
+
+            for (let i = 0; i < currentLegalMoves.length; i++) {
+                allLegalMoves.push(currentLegalMoves[i]);
+            }
+        }
+
+        return allLegalMoves;
+    }
+
     updateCastlingRights(move) {
         const piece = move.from.piece;
 
@@ -1641,6 +1752,71 @@ class Game {
         return rights || "-";
     }
 
+    getResult() {
+        const allLegalMoves = this.getAllLegalMoves(this.currentTurn);
+
+        if (allLegalMoves.length === 0) {
+            if (this.isInCheck(this.currentTurn)) {
+                return "checkmate";
+            }
+            return "stalemate";
+        }
+
+        if (this.isInsufficientMaterial()) {
+            return "insufficient material";
+        }
+
+        if (this.halfMoveClock === 100) {
+            return "50-move rule";
+        }
+
+        return "ongoing";
+    }
+
+    getWinner() {
+        const gameResult = this.getResult();
+
+        if (gameResult === "ongoing") return null;
+
+        if (gameResult === "checkmate" || this.result === "resignation") {
+            return this.getOpponentTurn();
+        }
+
+        return null;
+    }
+
+    isInsufficientMaterial() {
+        const remainingPieces = this.board
+            .allSquares()
+            .map((square) => square.piece)
+            .filter((piece) => piece && piece.type !== "k");
+
+        if (
+            remainingPieces.some((piece) =>
+                ["q", "r", "p"].includes(piece.type),
+            )
+        )
+            return false;
+
+        const minorPieces = remainingPieces.filter((piece) =>
+            ["b", "n"].includes(piece.type),
+        );
+
+        if (minorPieces.length <= 1) return true;
+
+        const bishopSquares = this.board
+            .allSquares()
+            .filter((square) => square.piece?.type === "b");
+
+        if (
+            bishopSquares.length === 2 &&
+            bishopSquares[0].isLight === bishopSquares[1].isLight
+        )
+            return true;
+
+        return false;
+    }
+
     makeMove(move) {
         const piece = move.from.piece;
 
@@ -1682,6 +1858,12 @@ class Game {
             this.enPassantTarget = null;
         }
 
+        if (piece.type === "p" || move.isCapture) {
+            this.halfMoveClock = 0;
+        } else {
+            this.halfMoveClock += 1;
+        }
+
         if (move.isPromotion) {
             const promotionClasses = {
                 q: Queen,
@@ -1700,6 +1882,10 @@ class Game {
 
         move.from.piece = null;
 
+        if (this.currentTurn === "b") {
+            this.fullMoveNumber += 1;
+        }
+
         this.lastMove = move;
 
         this.currentTurn = this.getOpponentTurn();
@@ -1712,6 +1898,16 @@ class Game {
         this.board.highlightLastMove();
 
         this.renderCapturedPieces();
+
+        this.fen.updateFEN();
+
+        this.winner = this.getWinner();
+        this.result = this.getResult();
+
+        console.log("Winner:", this.winner);
+        console.log("Result:", this.result);
+
+        console.log("FEN:", this.fen.fullString());
     }
 }
 
