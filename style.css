@@ -40,12 +40,15 @@ body {
     min-height: 100svh;
 }
 
-* {
+body,
+header,
+aside,
+main,
+button {
     transition:
         background-color 0.3s ease,
         color 0.3s ease,
-        border-color 0.3s ease,
-        opacity 0.3s ease;
+        border-color 0.3s ease;
 }
 
 button {
@@ -88,9 +91,11 @@ header {
 .header-icon {
     width: 2rem;
     height: 2rem;
-    stroke-color: var(--contrast);
     stroke-width: 1.5;
     grid-area: 1 / 1;
+    transition:
+        stroke 0.3s ease,
+        opacity 0.3s ease;
 }
 
 .sidebar-open-icon {
@@ -148,6 +153,7 @@ aside.open {
     height: 100%;
     background-color: black;
     z-index: 98;
+    transition: opacity 0.3s ease;
 }
 
 #backdrop.backdrop-active {
@@ -162,10 +168,16 @@ aside.open {
 
 main {
     height: 100%;
+    display: flex;
+}
+
+#settings-heading {
+    font-size: 2rem;
+    margin: 1rem;
 }
 
 #board-container {
-    width: 64vw;
+    width: 50%;
     aspect-ratio: 1;
     display: flex;
     flex-wrap: wrap;
@@ -176,7 +188,7 @@ main {
 .square {
     position: relative;
     width: 12.5%;
-    aspect-ratio: 1;
+    height: 12.5%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -201,29 +213,94 @@ main {
 .pieces {
     position: relative;
     z-index: 1;
-    width: 7.5vw;
-    height: 7.5vw;
+    width: 95%;
+    height: 95%;
     user-select: none;
     pointer-events: none;
 }
 
 .circle {
     border-radius: 50%;
-    width: 2vw;
-    height: 2vw;
+    width: 25%;
+    height: 25%;
     background-color: black;
     opacity: 50%;
 }
 
 .capture-circle {
-    z-index: 2;
-    border-radius: 50%;
-    width: 8vw;
-    height: 8vw;
-    box-sizing: border-box;
-    border: 1vw solid black;
     position: absolute;
+    z-index: 2;
+    width: 75%;
+    height: 75%;
+    border-radius: 50%;
+    background: black;
     opacity: 50%;
+}
+
+.in-check {
+    position: absolute;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    background-image: radial-gradient(
+        circle,
+        rgba(255, 0, 0, 0.8) 50%,
+        rgba(255, 0, 0, 0.4) 75%,
+        rgba(255, 0, 0, 0) 95%
+    );
+}
+
+.selected-square .in-check {
+    display: none;
+}
+
+.promotion-menu {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    width: 100%;
+    height: 450%;
+    background-color: white;
+    border-radius: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 0 1rem 0 black;
+}
+
+.promotion-piece-container {
+    width: 100%;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.promotion-piece-container:hover {
+    background-color: lightgray;
+}
+
+.promotion-piece-icon {
+    width: 95%;
+    height: 95%;
+}
+
+.promotion-exit-container {
+    width: 100%;
+    aspect-ratio: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.promotion-exit-container:hover {
+    background-color: lightgray;
+}
+
+.promotion-exit-icon {
+    width: 75%;
+    height: 75%;
+    filter: brightness(0) saturate(100) invert(40%);
 }
 
 .captures-container {
@@ -241,70 +318,4 @@ main {
     height: 3vw;
     user-select: none;
     pointer-events: none;
-}
-
-.in-check {
-    position: absolute;
-    z-index: 0;
-    width: 8vw;
-    height: 8vw;
-    background-image: radial-gradient(
-        circle,
-        rgba(255, 0, 0, 1) 50%,
-        rgba(255, 0, 0, 0.5) 75%,
-        rgba(255, 0, 0, 0) 100%
-    );
-}
-
-.selected-square .in-check {
-    display: none;
-}
-
-.promotion-menu {
-    position: absolute;
-    z-index: 3;
-    top: 0;
-    width: 8vw;
-    height: 36vw;
-    background-color: white;
-    border-radius: 0.25rem;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 0 1rem 0 black;
-}
-
-.promotion-piece-container {
-    width: 8vw;
-    height: 8vw;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.promotion-piece-container:hover {
-    background-color: lightgray;
-}
-
-.promotion-piece-icon {
-    width: 7.5vw;
-    height: 7.5vw;
-}
-
-.promotion-exit-container {
-    width: 8vw;
-    height: 4vw;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.promotion-exit-container:hover {
-    background-color: lightgray;
-}
-
-.promotion-exit-icon {
-    width: 3vw;
-    height: 3vw;
-    filter: brightness(0) saturate(100) invert(40%);
 }

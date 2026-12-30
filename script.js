@@ -30,6 +30,7 @@ function toggleSidebar() {
         backdrop.classList.add("backdrop-active");
     } else {
         sidebarOpenIcon.style.opacity = 1;
+        sidebarOpenIcon.style.stroke = "var(--contrast)";
         sidebarCloseIcon.style.opacity = 0;
 
         sidebar.classList.remove("open");
@@ -1197,11 +1198,6 @@ class Board {
                 this.handleSquareClick(currentSquare);
             });
         }
-
-        /*this.board[0][4].piece = new King("b");
-        this.board[1][4].piece = new Pawn("w");
-        this.board[2][3].piece = new King("w");
-        this.board[4][6].piece = new Bishop("b");*/
 
         {
             this.board[0][0].piece = new Rook("b");

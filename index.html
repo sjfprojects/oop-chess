@@ -99,35 +99,42 @@
             <div id="backdrop"></div>
 
             <main>
-                <button id="white-button" onclick="setPlayerColour('w')">
-                    White
-                </button>
-                <button
-                    id="random-button"
-                    onclick="setPlayerColour(Math.random() < 0.5 ? 'w' : 'b')"
-                >
-                    Random
-                </button>
-                <button id="black-button" onclick="setPlayerColour('b')">
-                    Black
-                </button>
-                <button id="start-button" onclick="start()" disabled>
-                    Start
-                </button>
+                <section id="settings">
+                    <h2 id="settings-heading">Settings</h2>
+                    <button id="white-button" onclick="setPlayerColour('w')">
+                        White
+                    </button>
+                    <button
+                        id="random-button"
+                        onclick="
+                            setPlayerColour(Math.random() < 0.5 ? 'w' : 'b')
+                        "
+                    >
+                        Random
+                    </button>
+                    <button id="black-button" onclick="setPlayerColour('b')">
+                        Black
+                    </button>
+                    <button id="start-button" onclick="start()" disabled>
+                        Start
+                    </button>
+                </section>
 
-                <h3 id="top-player-colour"></h3>
-                <div
-                    id="top-captures-container"
-                    class="captures-container"
-                ></div>
+                <section>
+                    <h3 id="top-player-colour"></h3>
+                    <div
+                        id="top-captures-container"
+                        class="captures-container"
+                    ></div>
 
-                <div id="board-container"></div>
+                    <div id="board-container"></div>
 
-                <h3 id="bottom-player-colour"></h3>
-                <div
-                    id="bottom-captures-container"
-                    class="captures-container"
-                ></div>
+                    <h3 id="bottom-player-colour"></h3>
+                    <div
+                        id="bottom-captures-container"
+                        class="captures-container"
+                    ></div>
+                </section>
             </main>
         </div>
     </body>
