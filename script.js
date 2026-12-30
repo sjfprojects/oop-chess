@@ -1,11 +1,48 @@
 //move history
-//threefold repetition
 //resignation
 
 //computer
 //game settings
 //preferences
 //css
+
+let isOpen = false;
+
+const backdrop = document.getElementById("backdrop");
+backdrop.addEventListener("click", () => {
+    toggleSidebar();
+});
+
+function toggleSidebar() {
+    isOpen = !isOpen;
+
+    const sidebarOpenIcon = document.getElementById("sidebar-open-icon");
+    const sidebarCloseIcon = document.getElementById("sidebar-close-icon");
+
+    const sidebar = document.getElementById("sidebar");
+
+    if (isOpen) {
+        sidebarOpenIcon.style.opacity = 0;
+        sidebarCloseIcon.style.opacity = 1;
+
+        sidebar.classList.add("open");
+
+        backdrop.classList.add("backdrop-active");
+    } else {
+        sidebarOpenIcon.style.opacity = 1;
+        sidebarCloseIcon.style.opacity = 0;
+
+        sidebar.classList.remove("open");
+
+        backdrop.classList.remove("backdrop-active");
+    }
+}
+
+function toggleTheme() {
+    const currentTheme = document.documentElement.dataset.theme;
+    document.documentElement.dataset.theme =
+        currentTheme === "light" ? "dark" : "light";
+}
 
 class Piece {
     constructor(pieceColour) {
@@ -1081,6 +1118,8 @@ class Board {
         this.container = document.getElementById("board-container");
         this.board = createSquares();
 
+        this.observing = false;
+
         this.selectedPiece = null;
         this.legalMoves = [];
     }
@@ -1206,6 +1245,8 @@ class Board {
     }
 
     handleSquareClick(square) {
+        if (this.observing) return;
+
         //if (this.game.currentTurn !== this.player) return; (actual)
 
         if (this.selectedPiece !== null) {
@@ -1502,6 +1543,21 @@ class FEN {
 
         return newPlacement.join("");
     }
+
+    getPositionKey() {
+        const enPassant = this.game
+            .getAllLegalMoves(this.game.currentTurn)
+            .some((move) => move.isEnPassant)
+            ? this.enPassantTarget
+            : "-";
+
+        return [
+            this.piecePlacement,
+            this.activeColour,
+            this.castlingRights,
+            enPassant,
+        ].join(" ");
+    }
 }
 
 class Game {
@@ -1536,13 +1592,17 @@ class Game {
         this.winner = null;
         this.result = "ongoing";
 
+        this.board = new Board(this.player, this);
+        this.board.setup();
+        this.board.render();
+
         this.fen = new FEN(this);
         this.halfMoveClock = 0;
         this.fullMoveNumber = 1;
 
-        this.board = new Board(this.player, this);
-        this.board.setup();
-        this.board.render();
+        this.fen.updateFEN();
+
+        this.positionHistory = [this.fen.getPositionKey()];
     }
 
     getOpponentTurn() {
@@ -1766,6 +1826,10 @@ class Game {
             return "insufficient material";
         }
 
+        if (this.isThreefoldRepetition()) {
+            return "threefold repetition";
+        }
+
         if (this.halfMoveClock === 100) {
             return "50-move rule";
         }
@@ -1815,6 +1879,16 @@ class Game {
             return true;
 
         return false;
+    }
+
+    isThreefoldRepetition() {
+        const currentPosition = this.fen.getPositionKey();
+
+        const repetitions = this.positionHistory.filter(
+            (position) => position === currentPosition,
+        ).length;
+
+        return repetitions >= 3;
     }
 
     makeMove(move) {
@@ -1900,9 +1974,14 @@ class Game {
         this.renderCapturedPieces();
 
         this.fen.updateFEN();
+        this.positionHistory.push(this.fen.getPositionKey());
 
         this.winner = this.getWinner();
         this.result = this.getResult();
+
+        if (this.result !== "ongoing") {
+            this.board.observing = true;
+        }
 
         console.log("Winner:", this.winner);
         console.log("Result:", this.result);
