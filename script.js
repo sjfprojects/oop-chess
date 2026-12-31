@@ -1283,13 +1283,37 @@ class Board {
             renderedCircles.add(move.to.element);
 
             const circle = document.createElement("div");
-            circle.classList.add(
-                move.isEnPassant
-                    ? "circle"
-                    : move.isCapture
-                      ? "capture-circle"
-                      : "circle",
-            );
+
+            if (move.isCapture && !move.isEnPassant) {
+                circle.classList.add("capture-circle");
+
+                const svg = document.createElementNS(
+                    "http://www.w3.org/2000/svg",
+                    "svg",
+                );
+
+                svg.setAttribute("viewBox", "0 0 100 100");
+
+                const ring = document.createElementNS(
+                    "http://www.w3.org/2000/svg",
+                    "circle",
+                );
+
+                ring.classList.add("capture-ring");
+
+                ring.setAttribute("cx", "50");
+                ring.setAttribute("cy", "50");
+                ring.setAttribute("r", "46.875");
+                ring.setAttribute("fill", "none");
+                ring.setAttribute("stroke", "black");
+                ring.setAttribute("stroke-width", "12.5");
+                ring.setAttribute("opacity", "0.5");
+
+                svg.append(ring);
+                circle.append(svg);
+            } else {
+                circle.classList.add("circle");
+            }
 
             move.to.element.append(circle);
         }
@@ -1422,10 +1446,29 @@ class Board {
         const promotionExitContainer = document.createElement("div");
         promotionExitContainer.classList.add("promotion-exit-container");
 
-        const promotionExitIcon = document.createElement("img");
+        const promotionExitIcon = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "svg",
+        );
+
         promotionExitIcon.classList.add("promotion-exit-icon");
-        promotionExitIcon.src = `./icons/x.svg`;
         promotionExitIcon.draggable = false;
+
+        promotionExitIcon.setAttribute("viewBox", "0 0 24 24");
+        promotionExitIcon.setAttribute("fill", "none");
+        promotionExitIcon.setAttribute("stroke", "currentColor");
+        promotionExitIcon.setAttribute("stroke-width", "2");
+        promotionExitIcon.setAttribute("stroke-linecap", "round");
+        promotionExitIcon.setAttribute("stroke-linejoin", "round");
+
+        const path = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path",
+        );
+
+        path.setAttribute("d", "M18 6 6 18 M6 6 18 18");
+
+        promotionExitIcon.append(path);
 
         promotionExitContainer.append(promotionExitIcon);
 

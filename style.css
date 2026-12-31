@@ -30,21 +30,8 @@
     font-weight: 200;
 }
 
-body {
-    margin: 0;
-    font-family: "Outfit", sans-serif;
-    color: var(--contrast);
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    min-height: 100svh;
-}
-
-body,
-header,
-aside,
-main,
-button {
+* {
+    box-sizing: border-box;
     transition:
         background-color 0.3s ease,
         color 0.3s ease,
@@ -55,13 +42,22 @@ button {
     cursor: pointer;
 }
 
+body {
+    margin: 0;
+    font-family: "Outfit", sans-serif;
+    color: var(--contrast);
+    display: grid;
+    grid-template-columns: 4rem 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 100svh;
+}
+
 header {
-    flex-shrink: 0;
+    grid-column: 1 / -1;
     display: flex;
     justify-content: center;
     align-items: center;
-    background: var(--background-1);
-    height: 4rem;
+    background-color: var(--background-1);
 }
 
 #header-text {
@@ -85,7 +81,7 @@ header {
 }
 
 .header-button:hover {
-    background: var(--accent);
+    background-color: var(--accent);
 }
 
 .header-icon {
@@ -122,21 +118,18 @@ header {
     opacity: 0;
 }
 
-#main-wrapper {
-    flex-grow: 1;
-    min-height: 0;
-    position: relative;
-    background: var(--background-0);
-}
-
 aside {
+    grid-column: 1;
+    grid-row: 2;
     pointer-events: none;
-    position: absolute;
-    background: var(--background-2);
-    height: 100%;
-    width: 18rem;
+    background-color: var(--background-2);
+    width: 16rem;
     transform: translateX(-100%);
-    transition: transform 0.3s ease;
+    transition:
+        transform 0.3s ease,
+        background-color 0.3s ease,
+        color 0.3s ease,
+        border-color 0.3s ease;
     z-index: 99;
 }
 
@@ -146,11 +139,11 @@ aside.open {
 }
 
 #backdrop {
+    grid-column: 1 / -1;
+    grid-row: 2;
     opacity: 0;
     pointer-events: none;
-    position: absolute;
-    width: 100%;
-    height: 100%;
+    position: relative;
     background-color: black;
     z-index: 98;
     transition: opacity 0.3s ease;
@@ -167,8 +160,24 @@ aside.open {
 }
 
 main {
-    height: 100%;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: 1fr 2fr 1fr;
+    padding: 2rem;
+    gap: 2rem;
+    background-color: var(--background-0);
+}
+
+section {
+    background-color: var(--background-1);
+}
+
+#settings {
     display: flex;
+    flex-direction: column;
+    border-radius: 0.5rem;
 }
 
 #settings-heading {
@@ -176,12 +185,33 @@ main {
     margin: 1rem;
 }
 
+#history {
+    border-radius: 0.5rem;
+}
+
+#board-section {
+    border-radius: 0.5rem;
+}
+
+.captures-container {
+    background-color: lightblue;
+    border: 2px solid black;
+    padding: 1vw;
+    display: flex;
+    align-items: center;
+}
+
+.captured-piece {
+    height: 3vw;
+    user-select: none;
+    pointer-events: none;
+}
+
 #board-container {
-    width: 50%;
+    width: 100%;
     aspect-ratio: 1;
     display: flex;
     flex-wrap: wrap;
-    border: 2px solid black;
     overflow: hidden;
 }
 
@@ -195,11 +225,11 @@ main {
 }
 
 .square.light-square {
-    background: bisque;
+    background-color: bisque;
 }
 
 .square.dark-square {
-    background: sienna;
+    background-color: sienna;
 }
 
 .square.selected-square {
@@ -229,12 +259,21 @@ main {
 
 .capture-circle {
     position: absolute;
+    inset: 0;
     z-index: 2;
-    width: 75%;
-    height: 75%;
-    border-radius: 50%;
-    background: black;
-    opacity: 50%;
+    width: 100%;
+    height: 100%;
+}
+
+.capture-circle svg {
+    width: 100%;
+    height: 100%;
+}
+
+.capture-ring {
+    stroke: black;
+    opacity: 0.5;
+    stroke-width: 6.25;
 }
 
 .in-check {
@@ -274,6 +313,7 @@ main {
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: none;
 }
 
 .promotion-piece-container:hover {
@@ -283,6 +323,8 @@ main {
 .promotion-piece-icon {
     width: 95%;
     height: 95%;
+    user-select: none;
+    pointer-events: none;
 }
 
 .promotion-exit-container {
@@ -291,31 +333,15 @@ main {
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: none;
 }
 
 .promotion-exit-container:hover {
-    background-color: lightgray;
+    background-color: #eeeeee;
 }
 
 .promotion-exit-icon {
     width: 75%;
     height: 75%;
-    filter: brightness(0) saturate(100) invert(40%);
-}
-
-.captures-container {
-    width: 64vw;
-    height: 4vw;
-    background-color: lightblue;
-    border: 2px solid black;
-    padding: 1vw;
-    display: flex;
-    align-items: center;
-}
-
-.captured-piece {
-    width: 3vw;
-    height: 3vw;
-    user-select: none;
-    pointer-events: none;
+    stroke: #6a6a6a;
 }
